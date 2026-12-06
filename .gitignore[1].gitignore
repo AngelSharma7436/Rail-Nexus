@@ -1,0 +1,8 @@
+# Local-only binaries and runtime artifacts
+cloudflared.exe
+rail_nexus.db
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.vscode/

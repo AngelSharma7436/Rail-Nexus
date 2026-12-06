@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: rail-nexus
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/scenario
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 8000

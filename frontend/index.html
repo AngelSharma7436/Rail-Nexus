@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rail Nexus | Multi-Department Railway Maintenance Block Planning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="theme-light">
+
+  <!-- =====================================================================
+       SCREEN 1: LANDING & ROLE SELECTION PORTAL
+       ===================================================================== -->
+  <div id="landingScreen" class="landing-container">
+    <div class="landing-card">
+      <div class="landing-hero">
+        <div class="rail-crest">⬡</div>
+        <h1 class="landing-title">RAIL NEXUS</h1>
+        <div class="landing-sub">AI-Powered Multi-Department Maintenance Block Coordination</div>
+        <div class="landing-division-pill">
+          <span>Northern & North Central Railway • Delhi - Kanpur Central Trunk Corridor</span>
+        </div>
+      </div>
+
+      <div class="role-selection-prompt">
+        <p class="role-intro">Select your departmental role to access your dedicated operational workspace:</p>
+      </div>
+
+      <!-- 4 Role Cards Grid -->
+      <div class="role-grid">
+        <!-- Card 1: COA -->
+        <div class="role-card card-coa" onclick="selectRole('COA', 'Rajesh Sharma', 'Chief Controller')">
+          <div class="role-card-badge tag-coa">COA • CONTROL ROOM</div>
+          <div class="role-card-icon"><i data-lucide="shield"></i></div>
+          <h3 class="role-card-title">Central Operations Authority</h3>
+          <p class="role-card-desc">Master timetable oversight, cross-department scheduling, OR-Tools CP-SAT optimizer, conflict resolution, and corridor benchmarking.</p>
+          <div class="role-card-user">
+            <span class="avatar-dot avatar-coa"></span>
+            <span>Rajesh Sharma • Chief Controller</span>
+          </div>
+          <button class="btn btn-primary btn-role">Enter COA Workspace →</button>
+        </div>
+
+        <!-- Card 2: TMS -->
+        <div class="role-card card-tms" onclick="selectRole('TMS', 'Vikram Singh', 'Sr. DEE (Traction/OHE)')">
+          <div class="role-card-badge tag-tms">TMS • ELECTRICAL</div>
+          <div class="role-card-icon"><i data-lucide="zap"></i></div>
+          <h3 class="role-card-title">Traction & OHE Maintenance</h3>
+          <p class="role-card-desc">Submit 25kV power blocks, cantilever bracket overhauls, insulator washing, and tower wagon track access requests.</p>
+          <div class="role-card-user">
+            <span class="avatar-dot avatar-tms"></span>
+            <span>Vikram Singh • Sr. DEE (Traction)</span>
+          </div>
+          <button class="btn btn-secondary btn-role">Enter TMS Workspace →</button>
+        </div>
+
+        <!-- Card 3: SMMS -->
+        <div class="role-card card-smms" onclick="selectRole('SMMS', 'Pooja Rao', 'Dy. CSTE (Signalling)')">
+          <div class="role-card-badge tag-smms">SMMS • SIGNALLING</div>
+          <div class="role-card-icon"><i data-lucide="radio"></i></div>
+          <h3 class="role-card-title">Signalling & Telecom (S&T)</h3>
+          <p class="role-card-desc">Submit block requests for electronic interlocking tests, point machine calibration, axle counters, and signal head upgrades.</p>
+          <div class="role-card-user">
+            <span class="avatar-dot avatar-smms"></span>
+            <span>Pooja Rao • Dy. CSTE (Signalling)</span>
+          </div>
+          <button class="btn btn-secondary btn-role">Enter SMMS Workspace →</button>
+        </div>
+
+        <!-- Card 4: TDMS -->
+        <div class="role-card card-tdms" onclick="selectRole('TDMS', 'Anil Verma', 'Senior DEN (Track)')">
+          <div class="role-card-badge tag-tdms">TDMS • CIVIL P-WAY</div>
+          <div class="role-card-icon"><i data-lucide="git-commit"></i></div>
+          <h3 class="role-card-title">Track / Civil Engineering</h3>
+          <p class="role-card-desc">Submit permanent-way requests for track tamping, deep screening with BCM, rail weld destressing, and turnout renewal.</p>
+          <div class="role-card-user">
+            <span class="avatar-dot avatar-tdms"></span>
+            <span>Anil Verma • Senior DEN (Track)</span>
+          </div>
+          <button class="btn btn-secondary btn-role">Enter TDMS Workspace →</button>
+        </div>
+      </div>
+
+      <div class="landing-footer">
+        <span>Ministry of Railways (Govt. of India) • Decision-Support Prototype (SIH26027)</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================================
+       SCREEN 2: WORKSPACE CONTAINER (Hidden until role selected)
+       ===================================================================== -->
+  <div id="workspaceContainer" class="workspace-wrapper hidden">
+    <!-- Global Workspace Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="header-brand" onclick="returnToLanding()" title="Return to Role Selection">
+          <span class="brand-glyph">⬡</span>
+          <span class="brand-name">RAIL NEXUS</span>
+        </div>
+        <div class="header-divider"></div>
+        <div class="active-workspace-badge" id="activeWorkspaceBadge">
+          <span class="dept-indicator-dot" id="headerDeptDot"></span>
+          <span class="workspace-label" id="headerWorkspaceTitle">COA Workspace</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="live-sync-pill" id="liveSyncBadge" title="Simulated Indian Railways Corridor Telemetry Sync">
+          <span class="live-pulse-dot"></span>
+          <span id="liveSyncText">LIVE • Syncing</span>
+        </div>
+        <div class="clock-display">
+          <span class="clock-text" id="liveClock">12:00:00</span>
+          <span class="clock-sub">OPERATIONS IST</span>
+        </div>
+        <div class="user-profile-chip" id="userProfileChip">
+          <span class="user-avatar" id="headerUserAvatar">RS</span>
+          <div class="user-info">
+            <div class="user-name" id="headerUserName">Rajesh Sharma</div>
+            <div class="user-role" id="headerUserRole">Chief Controller</div>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-switch-role" onclick="returnToLanding()">
+          <i data-lucide="log-out"></i>
+          <span>Switch Role</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Re-optimization Notification / Diff Banner -->
+    <div class="diff-banner hidden" id="diffBanner">
+      <div class="diff-content">
+        <div class="diff-icon"><i data-lucide="refresh-cw" class="spin"></i></div>
+        <div class="diff-text">
+          <div class="diff-title" id="diffTitle">DYNAMIC RE-OPTIMIZATION APPLIED</div>
+          <div class="diff-summary" id="diffSummary">Schedule adaptively re-calculated with zero train conflicts.</div>
+        </div>
+      </div>
+      <button class="btn-close-banner" onclick="dismissDiffBanner()">✕</button>
+    </div>
+
+    <!-- ===================================================================
+         WORKSPACE 1: COA (Central Operations Authority - Control Room)
+         =================================================================== -->
+    <main id="ws-COA" class="workspace-view hidden">
+      <div class="workspace-subnav">
+        <div class="nav-tabs">
+          <button class="tab-item active" onclick="switchCoaTab('coa-overview')">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Overview</span>
+          </button>
+          <button class="tab-item" onclick="switchCoaTab('coa-timeline')">
+            <i data-lucide="calendar"></i>
+            <span>Master Timeline</span>
+          </button>
+          <button class="tab-item" onclick="switchCoaTab('coa-requests')">
+            <i data-lucide="inbox"></i>
+            <span>Incoming Requests</span>
+            <span class="nav-counter" id="coaRequestCounter">12</span>
+          </button>
+          <button class="tab-item" onclick="switchCoaTab('coa-explain')">
+            <i data-lucide="help-circle"></i>
+            <span>Explainability</span>
+          </button>
+          <button class="tab-item" onclick="switchCoaTab('coa-assets')">
+            <i data-lucide="activity"></i>
+            <span>Asset Health & ML</span>
+          </button>
+          <button class="tab-item" onclick="switchCoaTab('coa-joint')">
+            <i data-lucide="git-merge"></i>
+            <span>Joint Opportunities</span>
+            <span class="nav-counter badge-emerald" id="coaJointCounter">4</span>
+          </button>
+          <button class="tab-item" onclick="switchCoaTab('coa-scenario')">
+            <i data-lucide="sliders"></i>
+            <span>Scenario & Emergency Controls</span>
+          </button>
+          <button class="tab-item" onclick="switchCoaTab('coa-reoptimize')">
+            <i data-lucide="zap"></i>
+            <span>Re-optimize & Compare</span>
+          </button>
+        </div>
+        <div class="subnav-actions">
+          <button class="btn btn-primary" onclick="runOptimization()">
+            <i data-lucide="zap"></i>
+            <span>Run CP-SAT Optimizer</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="workspace-content-area">
+        <!-- COA Tab 1: Overview KPIs -->
+        <div class="coa-tab-pane active" id="pane-coa-overview">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Corridor Operational Overview</h2>
+              <p class="page-subtitle">Key Performance Indicators for Northern & NCR Delhi-Kanpur Trunk Corridor</p>
+            </div>
+            <div class="header-stamp">
+              <span class="badge badge-success">Optimizer Status: Optimal</span>
+            </div>
+          </div>
+          <!-- 6 Clean KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">TOTAL MAINTENANCE TASKS</div>
+              <div class="kpi-number text-primary" id="coaKpiTasks">12</div>
+              <div class="kpi-sub" id="coaKpiTasksSub">100% Scheduled by Solver</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">OPTIMIZED BLOCKS CREATED</div>
+              <div class="kpi-number text-primary" id="coaKpiBlocks">6</div>
+              <div class="kpi-sub"><span class="badge badge-success" id="coaKpiJointBlocks">4 Joint Multi-Dept Blocks</span></div>
+            </div>
+            <div class="kpi-card card-highlight-emerald">
+              <div class="kpi-label">TRAIN OCCUPANCY CONFLICTS</div>
+              <div class="kpi-number text-emerald" id="coaKpiConflicts">0</div>
+              <div class="kpi-sub text-danger" id="coaKpiBaseConflicts">vs 8 in Conventional Baseline</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">TOTAL BLOCK HOURS</div>
+              <div class="kpi-number" id="coaKpiHours">18.5h</div>
+              <div class="kpi-sub text-emerald" id="coaKpiHoursReduced">10.5 hrs saved via bundling</div>
+            </div>
+            <div class="kpi-card card-highlight-blue">
+              <div class="kpi-label">JOINT SYNERGY SAVINGS</div>
+              <div class="kpi-number text-primary" id="coaKpiJointHours">10.5h</div>
+              <div class="kpi-sub">Cross-department co-location</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">CORRIDOR EFFICIENCY INDEX</div>
+              <div class="kpi-number text-emerald" id="coaKpiEfficiency">98.5%</div>
+              <div class="kpi-sub text-emerald" id="coaKpiEfficiencyGain">+78.5% vs Manual Booking</div>
+            </div>
+          </div>
+
+          <!-- Live Telemetry & Auto-Ranked Priority Snapshot -->
+          <div class="overview-split-grid">
+            <div class="panel-box">
+              <div class="panel-box-header">
+                <span>Top Auto-Ranked Maintenance Priorities (ML + Multi-Criteria)</span>
+                <button class="btn btn-outline btn-sm" onclick="switchCoaTab('coa-requests')">View Full Queue →</button>
+              </div>
+              <div id="coaTopPrioritiesList" class="overview-list-body"></div>
+            </div>
+            <div class="panel-box">
+              <div class="panel-box-header">
+                <span>Live Corridor Train Telemetry (IST Window)</span>
+                <span class="badge badge-info" id="liveTrainCountBadge">0 Active</span>
+              </div>
+              <div id="coaLiveTrainsList" class="overview-list-body"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COA Tab 2: Master Timeline -->
+        <div class="coa-tab-pane" id="pane-coa-timeline">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Master Corridor Space-Time Matrix</h2>
+              <p class="page-subtitle">Cross-department visual view showing train paths, safety buffers, and maintenance blocks</p>
+            </div>
+            <div class="timeline-legend">
+              <span class="legend-chip"><span class="box-eng"></span> Civil (TDMS)</span>
+              <span class="legend-chip"><span class="box-snt"></span> Signalling (SMMS)</span>
+              <span class="legend-chip"><span class="box-trx"></span> Traction (TMS)</span>
+              <span class="legend-chip"><span class="box-joint"></span> Joint Block</span>
+              <span class="legend-chip"><span class="box-emergency"></span> Emergency Block</span>
+              <span class="legend-chip"><span class="line-train-vb"></span> Vande Bharat</span>
+              <span class="legend-chip"><span class="line-train-raj"></span> Rajdhani</span>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="timeline-wrapper">
+              <div class="timeline-time-header" id="coaTimelineTimeHeader"></div>
+              <div class="timeline-grid" id="coaTimelineGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COA Tab 3: Incoming Requests -->
+        <div class="coa-tab-pane" id="pane-coa-requests">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Incoming Department Requests Queue</h2>
+              <p class="page-subtitle">Block requests submitted by TMS, SMMS, and TDMS awaiting scheduling and conflict audit</p>
+            </div>
+            <div class="filter-controls">
+              <select id="coaDeptFilter" class="form-select" onchange="renderCoaRequestsTable()">
+                <option value="ALL">All Departments</option>
+                <option value="Civil Engineering (P-Way)">Civil Engineering (TDMS)</option>
+                <option value="Signalling & Telecom (S&T)">Signalling & Telecom (SMMS)</option>
+                <option value="Traction / OHE (Electrical)">Traction & OHE (TMS)</option>
+              </select>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="table-responsive">
+              <table class="styled-table" id="coaRequestsTable">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Task ID</th>
+                    <th>Department</th>
+                    <th>Section</th>
+                    <th>Scope / Title</th>
+                    <th>Duration</th>
+                    <th>Crit / Urg</th>
+                    <th>ML Risk</th>
+                    <th>Auto Priority</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="coaRequestsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- COA Tab 4: Explainability -->
+        <div class="coa-tab-pane" id="pane-coa-explain">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Decision Audit & Explainability Explorer</h2>
+              <p class="page-subtitle">Select any scheduled task to audit priority factor breakdown and slot selection justification</p>
+            </div>
+          </div>
+          <div class="explainability-layout">
+            <div class="explain-task-selector panel-box">
+              <div class="panel-box-header">Scheduled Corridor Tasks</div>
+              <div class="task-select-list" id="coaExplainTaskList"></div>
+            </div>
+            <div class="explain-detail-view panel-box" id="coaExplainDetailView">
+              <div class="placeholder-msg">Select a task on the left to inspect its complete decision audit.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COA Tab 5: Asset Health & ML Risk -->
+        <div class="coa-tab-pane" id="pane-coa-assets">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Corridor Asset Health & Predictive ML Risk Monitor</h2>
+              <p class="page-subtitle">Real-time asset condition scores, defect histories, and DecisionTree failure risk driving automatic prioritization</p>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="table-responsive">
+              <table class="styled-table" id="coaAssetsTable">
+                <thead>
+                  <tr>
+                    <th>Asset ID</th>
+                    <th>Equipment / Asset</th>
+                    <th>Type</th>
+                    <th>Section</th>
+                    <th>Age (Mo)</th>
+                    <th>Condition Score</th>
+                    <th>Health Status</th>
+                    <th>Defects (12m)</th>
+                    <th>Last Insp.</th>
+                  </tr>
+                </thead>
+                <tbody id="coaAssetsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- COA Tab 6: Joint Opportunities -->
+        <div class="coa-tab-pane" id="pane-coa-joint">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Joint Maintenance Opportunity Detection</h2>
+              <p class="page-subtitle">Compatible tasks from different departments flagged on the same section for unified block bundling</p>
+            </div>
+          </div>
+          <div class="joint-opportunities-grid" id="coaJointGrid"></div>
+        </div>
+
+        <!-- COA Tab 6: Scenario Controls -->
+        <div class="coa-tab-pane" id="pane-coa-scenario">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Scenario & Emergency Controls</h2>
+              <p class="page-subtitle">Simulate operational disruptions, track outages, crew shortages, and emergency injections</p>
+            </div>
+          </div>
+          <div class="scenario-actions-grid">
+            <!-- Card 1: Emergency Injection -->
+            <div class="scenario-control-card">
+              <div class="sc-icon text-danger"><i data-lucide="alert-triangle"></i></div>
+              <h3>Add Emergency Block Request</h3>
+              <p>Inject an emergency rail fracture, OHE wire drop, or signal breakdown to test adaptive re-optimization.</p>
+              <button class="btn btn-emergency" onclick="openEmergencyModal()">Inject Emergency →</button>
+            </div>
+
+            <!-- Card 2: Section Outage -->
+            <div class="scenario-control-card">
+              <div class="sc-icon text-warning"><i data-lucide="ban"></i></div>
+              <h3>Simulate Section Outage</h3>
+              <p>Mark a track section unavailable during a specific time window for VIP train movement or bridge overhaul.</p>
+              <button class="btn btn-secondary" onclick="openOutageModal()">Configure Outage →</button>
+            </div>
+
+            <!-- Card 3: Crew Shortage -->
+            <div class="scenario-control-card">
+              <div class="sc-icon text-info"><i data-lucide="user-x"></i></div>
+              <h3>Simulate Crew Shortage</h3>
+              <p>Mark a specific maintenance gang unavailable to evaluate schedule resilience and task reassignment.</p>
+              <button class="btn btn-secondary" onclick="openCrewModal()">Disable Crew →</button>
+            </div>
+
+            <!-- Card 4: Priority Weights -->
+            <div class="scenario-control-card">
+              <div class="sc-icon text-primary"><i data-lucide="sliders-horizontal"></i></div>
+              <h3>Adjust Priority Weights</h3>
+              <p>Tune the multi-criteria formula balance between Safety Defect Criticality, Urgency, and Asset Traffic Impact.</p>
+              <button class="btn btn-secondary" onclick="openWeightsModal()">Tune Weights →</button>
+            </div>
+
+            <!-- Card 5: Reset Scenario -->
+            <div class="scenario-control-card">
+              <div class="sc-icon text-muted"><i data-lucide="rotate-ccw"></i></div>
+              <h3>Reset Scenario & DB State</h3>
+              <p>Clear persisted requests, simulated outages, and crew restrictions to restore default corridor synthetic data.</p>
+              <button class="btn btn-outline" onclick="resetCorridorScenario()">Reset to Default →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- COA Tab 7: Re-optimize & Compare -->
+        <div class="coa-tab-pane" id="pane-coa-reoptimize">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Re-optimization & Before/After Benchmarking</h2>
+              <p class="page-subtitle">Live calculated metrics comparing the uncoordinated conventional baseline vs Rail Nexus</p>
+            </div>
+            <button class="btn btn-primary" onclick="runOptimization()">
+              <i data-lucide="refresh-cw"></i>
+              <span>Trigger Dynamic Re-optimization</span>
+            </button>
+          </div>
+
+          <!-- Side-by-side comparison cards -->
+          <div class="benchmark-cards-row">
+            <div class="benchmark-box box-baseline">
+              <div class="b-box-header">
+                <h3>CONVENTIONAL MANUAL PLANNING</h3>
+                <span class="badge badge-danger">Uncoordinated Baseline</span>
+              </div>
+              <div class="b-box-content">
+                <div class="b-metric-item">
+                  <span>Train Occupancy Collisions:</span>
+                  <strong class="text-danger" id="bBaseConflicts">8 Conflicts</strong>
+                </div>
+                <div class="b-metric-item">
+                  <span>Passenger Delay Penalty:</span>
+                  <strong class="text-danger" id="bBaseDelay">665 Minutes</strong>
+                </div>
+                <div class="b-metric-item">
+                  <span>Total Block Hours:</span>
+                  <strong id="bBaseHours">29.0 hrs</strong>
+                </div>
+                <div class="b-metric-item">
+                  <span>Joint Blocks Created:</span>
+                  <strong class="text-muted">0 (Fragmented)</strong>
+                </div>
+                <div class="b-metric-item">
+                  <span>Corridor Track Efficiency:</span>
+                  <strong id="bBaseEfficiency">20.0%</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="benchmark-box box-optimized">
+              <div class="b-box-header">
+                <h3>RAIL NEXUS (CP-SAT OPTIMIZED)</h3>
+                <span class="badge badge-success">Safe & Coordinated</span>
+              </div>
+              <div class="b-box-content">
+                <div class="b-metric-item">
+                  <span>Train Occupancy Collisions:</span>
+                  <strong class="text-emerald" id="bOptConflicts">0 (100% Safe)</strong>
+                </div>
+                <div class="b-metric-item">
+                  <span>Passenger Delay Penalty:</span>
+                  <strong class="text-emerald" id="bOptDelay">0 Minutes (Protected)</strong>
+                </div>
+                <div class="b-metric-item">
+                  <span>Total Block Hours:</span>
+                  <strong class="text-primary" id="bOptHours">18.5 hrs</strong>
+                </div>
+                <div class="b-metric-item">
+                  <span>Joint Blocks Created:</span>
+                  <strong class="text-emerald" id="bOptJoint">4 Joint Blocks</strong>
+                </div>
+                <div class="b-metric-item">
+                  <span>Corridor Track Efficiency:</span>
+                  <strong class="text-emerald" id="bOptEfficiency">98.5%</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="charts-grid-row">
+            <div class="panel-box chart-card">
+              <div class="panel-box-header">Performance Metrics Comparison</div>
+              <div class="chart-wrapper">
+                <canvas id="benchmarkBarChart"></canvas>
+              </div>
+            </div>
+            <div class="panel-box chart-card">
+              <div class="panel-box-header">Corridor Resilience Radar Profile</div>
+              <div class="chart-wrapper">
+                <canvas id="benchmarkRadarChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+
+    <!-- ===================================================================
+         WORKSPACES 2, 3, 4: DEPARTMENT WORKSPACES (TMS, SMMS, TDMS)
+         =================================================================== -->
+    <main id="ws-DEPT" class="workspace-view hidden">
+      <div class="workspace-subnav">
+        <div class="nav-tabs">
+          <button class="tab-item active" onclick="switchDeptTab('dept-requests')">
+            <i data-lucide="list"></i>
+            <span>My Requests</span>
+          </button>
+          <button class="tab-item" onclick="switchDeptTab('dept-submit')">
+            <i data-lucide="plus-circle"></i>
+            <span>Submit New Request</span>
+          </button>
+          <button class="tab-item" onclick="switchDeptTab('dept-schedule')">
+            <i data-lucide="calendar"></i>
+            <span>My Schedule</span>
+          </button>
+          <button class="tab-item" onclick="switchDeptTab('dept-why')">
+            <i data-lucide="help-circle"></i>
+            <span>Why This Slot?</span>
+          </button>
+          <button class="tab-item" onclick="switchDeptTab('dept-emergency')">
+            <i data-lucide="alert-triangle"></i>
+            <span>Emergency Request</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="workspace-content-area">
+        <!-- Dept Tab 1: My Requests -->
+        <div class="dept-tab-pane active" id="pane-dept-requests">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title" id="deptRequestsTitle">Department Block Requests</h2>
+              <p class="page-subtitle">Track the status of maintenance requests submitted by your department</p>
+            </div>
+            <button class="btn btn-primary" onclick="switchDeptTab('dept-submit')">
+              <i data-lucide="plus"></i>
+              <span>New Block Request</span>
+            </button>
+          </div>
+          <div class="panel-box">
+            <div class="table-responsive">
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Task ID</th>
+                    <th>Section</th>
+                    <th>Title & Scope</th>
+                    <th>Duration</th>
+                    <th>Auto Priority</th>
+                    <th>ML Risk</th>
+                    <th>Assigned Slot</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="deptRequestsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dept Tab 2: Submit New Request -->
+        <div class="dept-tab-pane" id="pane-dept-submit">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Submit Maintenance Block Request</h2>
+              <p class="page-subtitle">Submit operational requirements — Rail Nexus automatically determines Criticality, Urgency, Asset Impact &amp; ML Risk</p>
+            </div>
+          </div>
+          <div class="panel-box form-container-box">
+            <div class="auto-priority-callout">
+              <i data-lucide="cpu"></i>
+              <div>
+                <strong>Automatic Priority Assessment Engine Active</strong>
+                <div class="text-xs text-muted">Departments do not assign manual priority scores. Rail Nexus calculates priority from asset condition, defect severity, statutory overdue days, corridor traffic, and historical ML failure patterns.</div>
+              </div>
+            </div>
+            <form id="deptSubmitForm" onsubmit="handleDeptSubmitTask(event)">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Task Title / Work Scope</label>
+                  <input type="text" id="deptTaskTitle" class="form-control" required placeholder="e.g. Ultrasonic Rail Flaw Rectification & Tamping">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Corridor Section</label>
+                  <select id="deptTaskSection" class="form-select" required onchange="populateDeptAssetsDropdown(this.value)">
+                    <option value="SEC-GZB-ALJN">Ghaziabad - Aligarh (SEC-GZB-ALJN)</option>
+                    <option value="SEC-NDLS-GZB">New Delhi - Ghaziabad (SEC-NDLS-GZB)</option>
+                    <option value="SEC-ALJN-TDL">Aligarh - Tundla (SEC-ALJN-TDL)</option>
+                    <option value="SEC-TDL-ETW">Tundla - Etawah (SEC-TDL-ETW)</option>
+                    <option value="SEC-ETW-CNB">Etawah - Kanpur Central (SEC-ETW-CNB)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Target Asset / Track Equipment</label>
+                  <select id="deptTaskAsset" class="form-select"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Maintenance Type</label>
+                  <select id="deptTaskType" class="form-select" required>
+                    <option value="TAMPING">Track Tamping & Alignment (TAMPING)</option>
+                    <option value="RAIL_WELD_REPAIR">Rail Fracture / Thermite Welding (RAIL_WELD_REPAIR)</option>
+                    <option value="TURNOUT_MAINTENANCE">Turnout / Switch Overhaul (TURNOUT_MAINTENANCE)</option>
+                    <option value="BALLAST_SCREENING">Deep Ballast Screening (BALLAST_SCREENING)</option>
+                    <option value="SIGNAL_MAINTENANCE">Electronic Interlocking / Signal Work (SIGNAL_MAINTENANCE)</option>
+                    <option value="AXLE_COUNTER_REPAIR">Axle Counter / Point Machine (AXLE_COUNTER_REPAIR)</option>
+                    <option value="OHE_WIRE_REPAIR">25kV OHE Contact Wire Overhaul (OHE_WIRE_REPAIR)</option>
+                    <option value="POWER_BLOCK_INSPECTION">Traction Substation / Mast Inspection (POWER_BLOCK_INSPECTION)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label class="form-label">Duration (Hours)</label>
+                  <input type="number" id="deptTaskDuration" class="form-control" min="0.5" max="6.0" step="0.5" value="2.5" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Observed Defect Severity (1–10)</label>
+                  <input type="number" id="deptTaskDefectSeverity" class="form-control" min="1.0" max="10.0" step="0.5" value="7.5" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Days Overdue (Statutory Cycle)</label>
+                  <input type="number" id="deptTaskDaysOverdue" class="form-control" min="0" max="180" step="1" value="12" required>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Statutory Inspection Status</label>
+                  <select id="deptTaskInspectionDue" class="form-select">
+                    <option value="false">Scheduled / Within Inspection Cycle</option>
+                    <option value="true">Statutory Inspection Due / Overdue Flag</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Preferred Maintenance Crew (Auto-Recommended if Blank)</label>
+                  <select id="deptTaskCrew" class="form-select"></select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Operational Notes & Machinery Requirements</label>
+                <textarea id="deptTaskNotes" class="form-control" rows="3" placeholder="Specify required machinery (Duomatic CSM, Tower Wagon, BCM), track speed restrictions, or electrical isolation needs."></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                  <i data-lucide="send"></i>
+                  <span>Auto-Assess Priority &amp; Submit to COA</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Dept Tab 3: My Schedule -->
+        <div class="dept-tab-pane" id="pane-dept-schedule">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title" id="deptScheduleTitle">Department Confirmed Schedule</h2>
+              <p class="page-subtitle">Timeline showing only your department's approved blocks in the 24-hour horizon</p>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="timeline-wrapper">
+              <div class="timeline-time-header" id="deptTimelineTimeHeader"></div>
+              <div class="timeline-grid" id="deptTimelineGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dept Tab 4: Why This Slot? -->
+        <div class="dept-tab-pane" id="pane-dept-why">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title">Why This Slot? (Department Audit)</h2>
+              <p class="page-subtitle">Transparent justification explaining why your tasks were assigned their specific slots</p>
+            </div>
+          </div>
+          <div class="explainability-layout">
+            <div class="explain-task-selector panel-box">
+              <div class="panel-box-header">Your Department Tasks</div>
+              <div class="task-select-list" id="deptExplainTaskList"></div>
+            </div>
+            <div class="explain-detail-view panel-box" id="deptExplainDetailView">
+              <div class="placeholder-msg">Select a task on the left to inspect its decision audit.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dept Tab 5: Emergency Request -->
+        <div class="dept-tab-pane" id="pane-dept-emergency">
+          <div class="tab-page-header">
+            <div>
+              <h2 class="page-title text-danger">Direct Emergency Escalation</h2>
+              <p class="page-subtitle">Submit critical safety threats (Broken rail, catenary drop, signal blank) directly into COA's high-priority re-optimization queue</p>
+            </div>
+          </div>
+          <div class="panel-box form-container-box card-highlight-red">
+            <form id="deptEmergencyForm" onsubmit="handleDeptEmergencySubmit(event)">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Emergency Incident Title</label>
+                  <input type="text" id="deptEmgTitle" class="form-control" required value="Immediate Rail Defect / Catenary Drop Reported">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Affected Section</label>
+                  <select id="deptEmgSection" class="form-select" required>
+                    <option value="SEC-GZB-ALJN">Ghaziabad - Aligarh (SEC-GZB-ALJN)</option>
+                    <option value="SEC-NDLS-GZB">New Delhi - Ghaziabad (SEC-NDLS-GZB)</option>
+                    <option value="SEC-ALJN-TDL">Aligarh - Tundla (SEC-ALJN-TDL)</option>
+                    <option value="SEC-TDL-ETW">Tundla - Etawah (SEC-TDL-ETW)</option>
+                    <option value="SEC-ETW-CNB">Etawah - Kanpur Central (SEC-ETW-CNB)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Block Duration Needed (Hours)</label>
+                  <input type="number" id="deptEmgDuration" class="form-control" min="0.5" max="6.0" step="0.5" value="2.0" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Assigned Criticality</label>
+                  <input type="text" class="form-control" value="10.0 (MAXIMUM SAFETY HAZARD)" readonly style="background:#FEE2E2; color:#DC2626; font-weight:700;">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Field Incident Details</label>
+                <textarea id="deptEmgNotes" class="form-control" rows="3" required>Reported by track gang patrol. Requires immediate block grant.</textarea>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-emergency">
+                  <i data-lucide="alert-triangle"></i>
+                  <span>Escalate to COA for Immediate Block</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+  <!-- =====================================================================
+       MODALS & SLIDE-IN AUDIT PANELS
+       ===================================================================== -->
+  <!-- Emergency Modal (COA) -->
+  <div class="modal-backdrop hidden" id="emergencyModal">
+    <div class="modal-dialog">
+      <div class="modal-header header-emergency">
+        <h3><i data-lucide="alert-triangle"></i> Inject Emergency Maintenance Request</h3>
+        <button class="btn-close" onclick="closeEmergencyModal()">✕</button>
+      </div>
+      <form onsubmit="handleCoaEmergencySubmit(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Incident Description</label>
+            <input type="text" id="coaEmgTitle" class="form-control" required value="Ultrasonic Rail Fracture Detected on Up-Line (Km 88/12)">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Department</label>
+              <select id="coaEmgDept" class="form-select">
+                <option value="Civil Engineering (P-Way)">Civil Engineering (P-Way)</option>
+                <option value="Signalling & Telecom (S&T)">Signalling & Telecom (S&T)</option>
+                <option value="Traction / OHE (Electrical)">Traction / OHE (Electrical)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Corridor Section</label>
+              <select id="coaEmgSection" class="form-select">
+                <option value="SEC-GZB-ALJN">Ghaziabad - Aligarh (SEC-GZB-ALJN)</option>
+                <option value="SEC-NDLS-GZB">New Delhi - Ghaziabad (SEC-NDLS-GZB)</option>
+                <option value="SEC-ALJN-TDL">Aligarh - Tundla (SEC-ALJN-TDL)</option>
+                <option value="SEC-TDL-ETW">Tundla - Etawah (SEC-TDL-ETW)</option>
+                <option value="SEC-ETW-CNB">Etawah - Kanpur (SEC-ETW-CNB)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Duration (Hours)</label>
+              <input type="number" id="coaEmgDuration" class="form-control" min="0.5" max="6.0" step="0.5" value="2.0" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Priority Override</label>
+              <input type="text" class="form-control" value="10.0 / 10.0 (EMERGENCY)" readonly style="background:#FEE2E2; color:#DC2626; font-weight:700;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Controller Notes</label>
+            <textarea id="coaEmgNotes" class="form-control" rows="2">Preempts lower-priority maintenance on section. Zero train conflicts allowed.</textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeEmergencyModal()">Cancel</button>
+          <button type="submit" class="btn btn-emergency">Inject & Re-Optimize</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Outage Modal (COA) -->
+  <div class="modal-backdrop hidden" id="outageModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3><i data-lucide="ban"></i> Simulate Section Track Outage</h3>
+        <button class="btn-close" onclick="closeOutageModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted text-sm">Simulate a track segment closed to all maintenance (VIP movement or severe weather).</p>
+        <div class="form-group mt-3">
+          <label class="form-label">Section to Close</label>
+          <select id="outageSection" class="form-select">
+            <option value="SEC-ALJN-TDL">Aligarh - Tundla (SEC-ALJN-TDL)</option>
+            <option value="SEC-GZB-ALJN">Ghaziabad - Aligarh (SEC-GZB-ALJN)</option>
+            <option value="SEC-TDL-ETW">Tundla - Etawah (SEC-TDL-ETW)</option>
+            <option value="SEC-ETW-CNB">Etawah - Kanpur (SEC-ETW-CNB)</option>
+          </select>
+        </div>
+        <div class="form-row mt-3">
+          <div class="form-group">
+            <label class="form-label">Closure Start Time</label>
+            <select id="outageStart" class="form-select">
+              <option value="60">01:00</option>
+              <option value="120" selected>02:00</option>
+              <option value="180">03:00</option>
+              <option value="720">12:00</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Closure End Time</label>
+            <select id="outageEnd" class="form-select">
+              <option value="240">04:00</option>
+              <option value="360" selected>06:00</option>
+              <option value="480">08:00</option>
+              <option value="840">14:00</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeOutageModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="applySectionOutage()">Apply Outage & Re-Solve</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crew Shortage Modal (COA) -->
+  <div class="modal-dialog-wrapper modal-backdrop hidden" id="crewModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3><i data-lucide="user-x"></i> Simulate Crew Shortage</h3>
+        <button class="btn-close" onclick="closeCrewModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted text-sm">Mark a maintenance crew absent to test solver reassignment capabilities.</p>
+        <div class="form-group mt-3">
+          <label class="form-label">Select Crew to Disable</label>
+          <select id="crewDisableSelect" class="form-select">
+            <option value="CREW-ENG-02">Aligarh Heavy Tamping Gang (CREW-ENG-02)</option>
+            <option value="CREW-SNT-01">NCR Electronic Interlocking Team A (CREW-SNT-01)</option>
+            <option value="CREW-TRX-01">Traction OHE Wagon Crew Alpha (CREW-TRX-01)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeCrewModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="applyCrewShortage()">Disable Crew & Re-Solve</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Priority Weights Modal (COA) -->
+  <div class="modal-backdrop hidden" id="weightsModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3><i data-lucide="sliders-horizontal"></i> Tune Priority Scoring Formula</h3>
+        <button class="btn-close" onclick="closeWeightsModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted text-sm">Adjust multi-criteria weights: Criticality + Urgency + Asset Impact (Normalized to 100%).</p>
+        <div class="slider-box mt-3">
+          <div class="slider-header">
+            <span>Safety Defect Criticality</span>
+            <strong id="wCritVal">45%</strong>
+          </div>
+          <input type="range" id="wCritSlider" min="10" max="80" value="45" oninput="updateWeightSliders()">
+        </div>
+        <div class="slider-box mt-3">
+          <div class="slider-header">
+            <span>Regulatory Urgency / Overdue</span>
+            <strong id="wUrgVal">35%</strong>
+          </div>
+          <input type="range" id="wUrgSlider" min="10" max="80" value="35" oninput="updateWeightSliders()">
+        </div>
+        <div class="slider-box mt-3">
+          <div class="slider-header">
+            <span>Corridor Passenger Impact</span>
+            <strong id="wImpactVal">20%</strong>
+          </div>
+          <input type="range" id="wImpactSlider" min="10" max="80" value="20" oninput="updateWeightSliders()">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeWeightsModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="applyCustomWeights()">Apply & Re-Calculate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-In Explainability Drawer -->
+  <aside class="explain-drawer" id="explainDrawer">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-tag">DECISION AUDIT</div>
+        <h3 class="drawer-title" id="drawerTaskTitle">TASK-ENG-101</h3>
+      </div>
+      <button class="btn-close-drawer" onclick="closeExplainDrawer()">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- Scripts -->
+  <script src="/static/charts.js"></script>
+  <script src="/static/timeline.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
